@@ -171,7 +171,11 @@ function initMermaid() {
     theme: 'dark',
     securityLevel: 'antiscript', // allows <br/>, strips <script>
     maxTextSize: 500000,
-    flowchart: { useMaxWidth: false },
+    // Wider spacing than mermaid's defaults (50/50). Dense flowcharts with
+    // subgraphs otherwise lay out very flat — on a 13-diagram document this
+    // took the worst case from a 3.03 to a 2.68 width:height ratio, which
+    // stops subgraph titles being overlapped by the boxes beneath them.
+    flowchart: { useMaxWidth: false, rankSpacing: 80, nodeSpacing: 80 },
     sequence: { useMaxWidth: false },
     er: { useMaxWidth: false },
   });
