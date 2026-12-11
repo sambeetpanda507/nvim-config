@@ -128,8 +128,16 @@ return {
     lazy = false,
     build = ":TSUpdate",
     config = function()
-      if vim.fn.has("win32") == 1 then
-        require("nvim-treesitter.install").compilers = { "zig" }
+      -- The `main` branch shells out to the `tree-sitter` CLI, which picks its
+      -- own C compiler via $CC; `install.compilers` no longer exists. init.lua
+      -- sets CC to clang on Windows.
+      if vim.fn.executable("tree-sitter") == 0 then
+        vim.notify(
+          "nvim-treesitter: `tree-sitter` CLI not found on PATH; parsers cannot be built.\n"
+            .. "Install it with `npm install -g tree-sitter-cli` "
+            .. "(or `brew install tree-sitter-cli` on macOS).",
+          vim.log.levels.WARN
+        )
       end
 
       local ts = require("nvim-treesitter")
