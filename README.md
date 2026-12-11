@@ -178,8 +178,8 @@ render time. It is a snapshot — re-run the keymap after editing.
 `vendor/mermaid.min.js` is committed deliberately:
 
 ```
-mermaid@11.4.1 dist/mermaid.min.js
-sha256 a43bc1afd446f9c4cc66ac5dd45d02e8d65e26fc5344ec0ef787f88d6ddb6f9e
+mermaid@12.4.1 dist/mermaid.min.js
+sha256 9b5293fd4b93ee841010d1089147c585d2a29a7f9605070d2a0d8d3c32f90820
 ```
 
 so that every machine renders with the same audited file and nothing is downloaded at
@@ -189,6 +189,10 @@ runtime. It is copied into the data directory whenever it differs from the cache
 
 Diagrams render with mermaid's `antiscript` security level: inline HTML such as `<br/>` works,
 but `<script>` is stripped, since the viewer renders whatever buffer is open.
+
+Mermaid 12 specifically, because its flowchart layout matches what GitHub renders. Version 11
+laid dense flowcharts with subgraphs out roughly twice as wide, which is why diagrams here can
+look different from the same file on GitHub if the bundle is downgraded.
 
 ## Keymaps
 

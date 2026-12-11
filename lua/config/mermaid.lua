@@ -10,7 +10,7 @@ local M = {}
 local DIR = vim.fs.joinpath(vim.fn.stdpath("data"), "mermaid-viewer")
 local LIB = vim.fs.joinpath(DIR, "mermaid.min.js")
 -- Pinned exactly, not a floating major, so the served file is reproducible.
-local CDN = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
+local CDN = "https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js"
 
 -- Vendored in this repo so every machine renders with the same audited file
 -- and nothing is fetched at runtime. Refresh it with :MermaidVendor.
@@ -175,7 +175,7 @@ function initMermaid() {
     // subgraphs otherwise lay out very flat — on a 13-diagram document this
     // took the worst case from a 3.03 to a 2.68 width:height ratio, which
     // stops subgraph titles being overlapped by the boxes beneath them.
-    flowchart: { useMaxWidth: false, rankSpacing: 80, nodeSpacing: 80 },
+    flowchart: { useMaxWidth: false },
     sequence: { useMaxWidth: false },
     er: { useMaxWidth: false },
   });
