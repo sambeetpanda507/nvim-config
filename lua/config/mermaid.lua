@@ -12,44 +12,45 @@ local LIB = vim.fs.joinpath(DIR, "mermaid.min.js")
 -- Pinned exactly, not a floating major, so the served file is reproducible.
 local CDN = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
---- Resolve the mermaid bundle, preferring a local copy so the viewer works
---- offline. Returns a path relative to DIR, or the CDN URL.
----
---- A copy under DIR is used as-is. Older setups had markdown-preview.nvim
---- installed, which shipped a bundle; adopt it if it happens to be there.
---- Otherwise fall back to the CDN, which caches into DIR on first use via
---- :MermaidVendor.
+-- Vendored in this repo so every machine renders with the same audited file
+-- and nothing is fetched at runtime. Refresh it with :MermaidVendor.
+local VENDORED = vim.fs.joinpath(vim.fn.stdpath("config"), "vendor", "mermaid.min.js")
+
+--- Resolve the mermaid bundle. Returns a path relative to DIR, or the CDN URL.
+--- The vendored copy is authoritative: it is re-copied when it differs from the
+--- cached one, so a `git pull` that updates the bundle takes effect.
 local function ensure_lib()
-  if vim.uv.fs_stat(LIB) then
+  local vend, cached = vim.uv.fs_stat(VENDORED), vim.uv.fs_stat(LIB)
+
+  if vend then
+    if not cached or cached.size ~= vend.size or cached.mtime.sec < vend.mtime.sec then
+      vim.fn.mkdir(DIR, "p")
+      vim.uv.fs_copyfile(VENDORED, LIB)
+    end
     return "mermaid.min.js"
   end
 
-  local legacy = vim.fs.joinpath(
-    vim.fn.stdpath("data"), "lazy", "markdown-preview.nvim", "app", "_static", "mermaid.min.js"
-  )
-  if vim.uv.fs_stat(legacy) then
-    vim.fn.mkdir(DIR, "p")
-    if vim.uv.fs_copyfile(legacy, LIB) then
-      return "mermaid.min.js"
-    end
+  if cached then
+    return "mermaid.min.js"
   end
 
   vim.notify(
-    "mermaid: no local bundle, loading from CDN.\nRun :MermaidVendor to cache it for offline use.",
+    "mermaid: no local bundle, loading from CDN.\nRun :MermaidVendor to fetch it into vendor/.",
     vim.log.levels.INFO
   )
   return CDN
 end
 
---- Download the pinned bundle into DIR so later previews are offline and
---- use a file the user can audit.
+--- Refresh the vendored bundle from the pinned CDN URL. Only needed when
+--- bumping the mermaid version; the result is meant to be committed.
 local function vendor()
-  vim.fn.mkdir(DIR, "p")
+  vim.fn.mkdir(vim.fs.dirname(VENDORED), "p")
   vim.notify("mermaid: downloading " .. CDN)
-  vim.system({ "curl", "-fsSL", "-o", LIB, CDN }, { text = true }, function(res)
+  vim.system({ "curl", "-fsSL", "-o", VENDORED, CDN }, { text = true }, function(res)
     vim.schedule(function()
-      if res.code == 0 and vim.uv.fs_stat(LIB) then
-        vim.notify("mermaid: cached at " .. LIB)
+      if res.code == 0 and vim.uv.fs_stat(VENDORED) then
+        vim.fn.delete(LIB)
+        vim.notify("mermaid: vendored at " .. VENDORED .. "\nReview and commit it.")
       else
         vim.notify("mermaid: download failed: " .. (res.stderr or "?"), vim.log.levels.ERROR)
       end
@@ -402,7 +403,7 @@ function M.setup()
   end, { desc = "Preview the mermaid diagram under the cursor" })
 
   vim.api.nvim_create_user_command("MermaidVendor", vendor, {
-    desc = "Download the mermaid bundle locally for offline use",
+    desc = "Refresh the vendored mermaid bundle from the pinned CDN URL",
   })
 
   vim.api.nvim_create_autocmd("FileType", {
