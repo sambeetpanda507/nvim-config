@@ -9,27 +9,52 @@ local M = {}
 
 local DIR = vim.fs.joinpath(vim.fn.stdpath("data"), "mermaid-viewer")
 local LIB = vim.fs.joinpath(DIR, "mermaid.min.js")
-local CDN = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"
+-- Pinned exactly, not a floating major, so the served file is reproducible.
+local CDN = "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"
 
--- markdown-preview.nvim ships a mermaid bundle; reuse it so the viewer works
--- offline, but copy it out so a plugin update or uninstall cannot break us.
+--- Resolve the mermaid bundle, preferring a local copy so the viewer works
+--- offline. Returns a path relative to DIR, or the CDN URL.
+---
+--- A copy under DIR is used as-is. Older setups had markdown-preview.nvim
+--- installed, which shipped a bundle; adopt it if it happens to be there.
+--- Otherwise fall back to the CDN, which caches into DIR on first use via
+--- :MermaidVendor.
 local function ensure_lib()
   if vim.uv.fs_stat(LIB) then
     return "mermaid.min.js"
   end
 
-  local src = vim.fs.joinpath(
+  local legacy = vim.fs.joinpath(
     vim.fn.stdpath("data"), "lazy", "markdown-preview.nvim", "app", "_static", "mermaid.min.js"
   )
-  if vim.uv.fs_stat(src) then
+  if vim.uv.fs_stat(legacy) then
     vim.fn.mkdir(DIR, "p")
-    if vim.uv.fs_copyfile(src, LIB) then
+    if vim.uv.fs_copyfile(legacy, LIB) then
       return "mermaid.min.js"
     end
   end
 
-  vim.notify("mermaid: local bundle not found, loading from CDN", vim.log.levels.INFO)
+  vim.notify(
+    "mermaid: no local bundle, loading from CDN.\nRun :MermaidVendor to cache it for offline use.",
+    vim.log.levels.INFO
+  )
   return CDN
+end
+
+--- Download the pinned bundle into DIR so later previews are offline and
+--- use a file the user can audit.
+local function vendor()
+  vim.fn.mkdir(DIR, "p")
+  vim.notify("mermaid: downloading " .. CDN)
+  vim.system({ "curl", "-fsSL", "-o", LIB, CDN }, { text = true }, function(res)
+    vim.schedule(function()
+      if res.code == 0 and vim.uv.fs_stat(LIB) then
+        vim.notify("mermaid: cached at " .. LIB)
+      else
+        vim.notify("mermaid: download failed: " .. (res.stderr or "?"), vim.log.levels.ERROR)
+      end
+    end)
+  end)
 end
 
 --- Collect ```mermaid fenced blocks from a buffer.
@@ -375,6 +400,10 @@ function M.setup()
   vim.api.nvim_create_user_command("MermaidPreviewBlock", function()
     M.preview({ cursor = true })
   end, { desc = "Preview the mermaid diagram under the cursor" })
+
+  vim.api.nvim_create_user_command("MermaidVendor", vendor, {
+    desc = "Download the mermaid bundle locally for offline use",
+  })
 
   vim.api.nvim_create_autocmd("FileType", {
     group = vim.api.nvim_create_augroup("mermaid_viewer", { clear = true }),
