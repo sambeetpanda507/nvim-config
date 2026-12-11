@@ -143,7 +143,7 @@ function initMermaid() {
   mermaid.initialize({
     startOnLoad: false,
     theme: 'dark',
-    securityLevel: 'loose',
+    securityLevel: 'antiscript', // allows <br/>, strips <script>
     maxTextSize: 500000,
     flowchart: { useMaxWidth: false },
     sequence: { useMaxWidth: false },
