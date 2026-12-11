@@ -124,10 +124,18 @@ return {
   },
   {
     "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
-    event = { "BufReadPost", "BufNewFile" },
-    opts = {
-      ensure_installed = {
+    config = function()
+      if vim.fn.has("win32") == 1 then
+        require("nvim-treesitter.install").compilers = { "zig" }
+      end
+
+      local ts = require("nvim-treesitter")
+      ts.setup({})
+
+      local ensure_installed = {
         "astro",
         "css",
         "go",
@@ -136,28 +144,98 @@ return {
         "gowork",
         "html",
         "javascript",
+        "jsdoc",
         "json",
         "lua",
+        "markdown",
+        "markdown_inline",
         "python",
         "scss",
+        "toml",
         "tsx",
         "typescript",
+        "vim",
+        "vimdoc",
         "vue",
+        "yaml",
+      }
+
+      local installed = {}
+      for _, lang in ipairs(ts.get_installed("parsers")) do
+        installed[lang] = true
+      end
+
+      local missing = {}
+      for _, lang in ipairs(ensure_installed) do
+        if not installed[lang] then
+          table.insert(missing, lang)
+        end
+      end
+      if #missing > 0 then
+        ts.install(missing)
+      end
+
+      -- The `main` branch has no `highlight.enable`; highlighting is started per buffer.
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("treesitter_start", { clear = true }),
+        callback = function(args)
+          if not pcall(vim.treesitter.start, args.buf) then
+            return
+          end
+          local ft = vim.bo[args.buf].filetype
+          if ft ~= "markdown" and ft ~= "yaml" then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
+    end,
+  },
+  {
+    "MeanderingProgrammer/render-markdown.nvim",
+    ft = { "markdown" },
+    dependencies = {
+      "nvim-treesitter/nvim-treesitter",
+      "nvim-tree/nvim-web-devicons",
+    },
+    opts = {
+      completions = { lsp = { enabled = true } },
+      heading = {
+        sign = false,
+        icons = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
+        width = "block",
+        min_width = 60,
+        left_pad = 0,
+        right_pad = 2,
       },
-      auto_install = true,
-      highlight = {
-        enable = true,
+      code = {
+        sign = false,
+        width = "block",
+        min_width = 60,
+        right_pad = 2,
+        border = "thick",
+        language_pad = 1,
       },
-      indent = {
-        enable = true,
+      bullet = { icons = { "•", "◦", "▪", "▫" } },
+      checkbox = {
+        unchecked = { icon = "󰄱 " },
+        checked = { icon = "󰱒 " },
+      },
+      pipe_table = { preset = "round", style = "full" },
+      link = { enabled = true },
+      -- Render in every mode except insert, so editing still shows raw markdown.
+      render_modes = { "n", "v", "i", "c", "no", "V" },
+      anti_conceal = { enabled = true },
+    },
+    keys = {
+      {
+        "<leader>mr",
+        function()
+          require("render-markdown").toggle()
+        end,
+        desc = "Toggle Markdown Render",
+        ft = "markdown",
       },
     },
-    config = function(_, opts)
-      if vim.fn.has("win32") == 1 then
-        require("nvim-treesitter.install").compilers = { "zig" }
-      end
-      require("nvim-treesitter.config").setup(opts)
-    end,
   },
   {
     "stevearc/conform.nvim",

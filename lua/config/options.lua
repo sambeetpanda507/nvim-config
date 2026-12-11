@@ -33,6 +33,17 @@ opt.autoindent = true
 
 opt.termguicolors = true
 
+vim.diagnostic.config({
+  signs = {
+    text = {
+      [vim.diagnostic.severity.ERROR] = "",
+      [vim.diagnostic.severity.WARN] = "",
+      [vim.diagnostic.severity.INFO] = "",
+      [vim.diagnostic.severity.HINT] = "",
+    },
+  },
+})
+
 if vim.fn.has("win32") == 1 and vim.fn.executable("C:/Program Files/Git/bin/bash.exe") == 1 then
   vim.opt.shell = '"C:/Program Files/Git/bin/bash.exe"'
   vim.opt.shellcmdflag = "-c"
@@ -70,5 +81,19 @@ vim.api.nvim_create_autocmd("FileType", {
     vim.bo.shiftwidth = 4
     vim.bo.tabstop = 4
     vim.bo.expandtab = false
+  end,
+})
+
+-- Markdown: concealing is what lets render-markdown.nvim hide the raw syntax.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "markdown" },
+  callback = function()
+    vim.wo.conceallevel = 2
+    vim.wo.concealcursor = ""
+    vim.wo.linebreak = true
+    vim.wo.breakindent = true
+    vim.wo.number = false
+    vim.wo.relativenumber = false
+    vim.wo.signcolumn = "no"
   end,
 })
