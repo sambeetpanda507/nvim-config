@@ -347,9 +347,28 @@ local function write(path, text)
   fd:close()
 end
 
-local function render(tpl, vars)
+--- Escape text that is interpolated into HTML. The filename reaches <title>
+--- and <h1>, and a filename is attacker-controllable: a file called
+--- `</h1><img src=x onerror=...>.md` would otherwise inject into the page.
+local function esc(text)
+  return (text:gsub("[&<>\"']", {
+    ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;", ["'"] = "&#39;",
+  }))
+end
+
+--- Substitute __NAME__ placeholders. `raw` names the keys that are trusted
+--- markup (our own CSS and generated filenames); everything else is escaped.
+local function render(tpl, vars, raw)
+  raw = raw or {}
   return (tpl:gsub("__(%u+)__", function(key)
-    return vars[key] and vars[key]:gsub("%%", "%%%%") or ("__" .. key .. "__")
+    local v = vars[key]
+    if v == nil then
+      return "__" .. key .. "__"
+    end
+    if not raw[key] then
+      v = esc(v)
+    end
+    return (v:gsub("%%", "%%%%"))
   end))
 end
 
@@ -381,13 +400,15 @@ function M.preview(opts)
   end
 
   local vars = { TITLE = title, CSS = CSS, LIB = lib, DATA = data_js, FULL = full_html }
+  -- TITLE is the buffer's filename and is escaped; the rest are ours.
+  local raw = { CSS = true, LIB = true, DATA = true, FULL = true }
 
   write(vim.fs.joinpath(DIR, "viewer.js"), VIEWER_JS)
   write(vim.fs.joinpath(DIR, data_js), "const BLOCKS = " .. vim.json.encode(payload) .. ";")
-  write(vim.fs.joinpath(DIR, full_html), render(FULL_HTML, vars))
+  write(vim.fs.joinpath(DIR, full_html), render(FULL_HTML, vars, raw))
 
   local grid = vim.fs.joinpath(DIR, slug .. ".html")
-  write(grid, render(GRID_HTML, vars))
+  write(grid, render(GRID_HTML, vars, raw))
 
   vim.ui.open(grid)
   vim.notify(("Opened %d mermaid diagram%s"):format(#blocks, #blocks == 1 and "" or "s"))
