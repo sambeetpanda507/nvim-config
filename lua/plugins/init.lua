@@ -432,4 +432,24 @@ return {
       })
     end,
   },
+  {
+    "akinsho/toggleterm.nvim",
+    version = "*",
+    cmd = { "ToggleTerm", "TermExec" },
+    keys = {
+      { "<leader>t", "<cmd>ToggleTerm<cr>", desc = "Toggle terminal" },
+      { "<C-t>", "<cmd>ToggleTerm<cr>", mode = { "n", "t" }, desc = "Toggle terminal" },
+    },
+    opts = {
+      open_mapping = false,
+      direction = "float",
+      size = 15,
+      shade_terminals = true,
+      start_in_insert = true,
+      persist_mode = false,
+      float_opts = {
+        border = "rounded",
+      },
+    },
+  },
 }
