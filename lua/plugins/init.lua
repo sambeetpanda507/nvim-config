@@ -106,6 +106,7 @@ return {
       },
       filters = {
         dotfiles = false,
+        git_ignored = false,
       },
       git = {
         enable = true,
@@ -326,6 +327,26 @@ return {
         end,
       })
 
+      -- TypeScript 7+ ships no tsserver.js, so ts_ls cannot use it
+      local function is_native_ts(bufnr)
+        for dir in vim.fs.parents(vim.api.nvim_buf_get_name(bufnr)) do
+          local ts = dir .. "/node_modules/typescript"
+          if vim.uv.fs_stat(ts) then
+            return vim.uv.fs_stat(ts .. "/lib/tsserver.js") == nil
+          end
+        end
+        return false
+      end
+
+      local function only_if(native, server)
+        local root_dir = vim.lsp.config[server].root_dir
+        return function(bufnr, on_dir)
+          if is_native_ts(bufnr) == native then
+            root_dir(bufnr, on_dir)
+          end
+        end
+      end
+
       local servers = {
         cssls = {},
         gopls = {
@@ -342,7 +363,8 @@ return {
         html = {},
         jsonls = {},
         pyright = {},
-        ts_ls = {},
+        ts_ls = { root_dir = only_if(false, "ts_ls") },
+        tsc = { root_dir = only_if(true, "tsc") },
         lua_ls = {
           settings = {
             Lua = {
